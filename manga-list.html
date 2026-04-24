@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>📚 Manga List</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f0f2f5;
+    color: #1a1a2e;
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    color: white;
+    padding: 18px 16px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+  }
+
+  header h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: 0.5px; }
+  header p { font-size: 0.75rem; opacity: 0.7; margin-top: 2px; }
+
+  .search-bar {
+    padding: 10px 16px;
+    background: #fff;
+    border-bottom: 1px solid #e0e0e0;
+    position: sticky;
+    top: 64px;
+    z-index: 99;
+  }
+
+  .search-bar input {
+    width: 100%;
+    padding: 9px 14px;
+    border: 1.5px solid #ddd;
+    border-radius: 50px;
+    font-size: 0.95rem;
+    outline: none;
+    background: #f8f8f8;
+    transition: border-color 0.2s;
+  }
+
+  .search-bar input:focus { border-color: #e94560; background: #fff; }
+
+  .count-bar { padding: 8px 16px; font-size: 0.78rem; color: #888; background: #f0f2f5; }
+
+  .manga-list {
+    padding: 0 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .manga-card {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+    overflow: hidden;
+  }
+
+  .card-main { display: flex; align-items: center; padding: 12px 14px; gap: 12px; }
+
+  .manga-icon {
+    width: 42px; height: 42px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #e94560, #0f3460);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; flex-shrink: 0;
+  }
+
+  .manga-info { flex: 1; min-width: 0; }
+
+  .manga-title {
+    font-size: 0.95rem; font-weight: 600; color: #1a1a2e;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .manga-chapter { font-size: 0.78rem; color: #e94560; margin-top: 2px; font-weight: 500; }
+
+  .card-actions { display: flex; border-top: 1px solid #f0f0f0; }
+
+  .btn-read {
+    flex: 1; padding: 10px; background: none; border: none;
+    cursor: pointer; font-size: 0.82rem; font-weight: 600; color: #0f3460;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    text-decoration: none;
+  }
+
+  .btn-read:active { background: #f0f5ff; }
+
+  .btn-edit {
+    width: 48px; padding: 10px; background: none;
+    border: none; border-left: 1px solid #f0f0f0;
+    cursor: pointer; font-size: 1rem;
+    display: flex; align-items: center; justify-content: center; color: #888;
+  }
+
+  .btn-edit:active { background: #fff8f0; }
+
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5); z-index: 200;
+    align-items: flex-end; justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: #fff; border-radius: 20px 20px 0 0;
+    padding: 20px 20px 40px; width: 100%; max-width: 480px;
+    animation: slideUp 0.25s ease;
+  }
+
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  .modal-handle { width: 40px; height: 4px; background: #ddd; border-radius: 2px; margin: 0 auto 16px; }
+  .modal h2 { font-size: 1rem; font-weight: 700; color: #1a1a2e; margin-bottom: 4px; }
+  .modal-subtitle { font-size: 0.78rem; color: #999; margin-bottom: 16px; }
+  .modal label { display: block; font-size: 0.8rem; font-weight: 600; color: #555; margin-bottom: 6px; }
+
+  .modal input {
+    width: 100%; padding: 11px 14px;
+    border: 1.5px solid #ddd; border-radius: 10px;
+    font-size: 0.9rem; margin-bottom: 14px; outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .modal input:focus { border-color: #e94560; }
+
+  .modal-buttons { display: flex; gap: 10px; margin-top: 4px; }
+
+  .btn-cancel {
+    flex: 1; padding: 12px; border: 1.5px solid #ddd; border-radius: 10px;
+    background: none; font-size: 0.9rem; font-weight: 600; color: #666; cursor: pointer;
+  }
+
+  .btn-save {
+    flex: 2; padding: 12px; border: none; border-radius: 10px;
+    background: linear-gradient(135deg, #e94560, #c73652);
+    color: white; font-size: 0.9rem; font-weight: 700; cursor: pointer;
+  }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: #aaa; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📚 Manga List</h1>
+  <p>กดปุ่ม ✏️ เพื่อแก้ไขลิงก์ตอนล่าสุด</p>
+</header>
+
+<div class="search-bar">
+  <input type="text" id="search" placeholder="🔍 ค้นหา manga..." oninput="filterList()">
+</div>
+
+<div class="count-bar" id="count-bar"></div>
+<div class="manga-list" id="manga-list"></div>
+
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 id="modal-title">✏️ แก้ไขลิงก์</h2>
+    <p class="modal-subtitle" id="modal-sub"></p>
+    <label>ชื่อ Manga</label>
+    <input type="text" id="edit-name" placeholder="ชื่อ manga">
+    <label>ลิงก์ตอนล่าสุด</label>
+    <input type="url" id="edit-url" placeholder="https://...">
+    <div class="modal-buttons">
+      <button class="btn-cancel" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn-save" onclick="saveEdit()">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ICONS = ['⚔️','🔮','🐉','🗡️','💀','🧙','🏹','🎭','👊','🔥','⚡','🌊','🌙','🎯','🛡️','👁️','🌀','💫','🦴','🎪'];
+
+const DEFAULT_MANGA = [
+  { name: "Only Have Ex Summon", url: "https://www.go-manga.com/only-have-ex-summon-%E0%B8%95%E0%B8%AD%E0%B8%99%E0%B8%97%E0%B8%B5%E0%B9%88-21/" },
+  { name: "Absolute Sword Sense", url: "https://www.go-manga.com/absolute-sword-sense-%E0%B8%95%E0%B8%AD%E0%B8%99%E0%B8%97%E0%B8%B5%E0%B9%88-178/" },
+  { name: "Chronicles Lazy Sovereign", url: "https://www.go-manga.com/chronicles-lazy-sovereign-%E0%B8%95%E0%B8%AD%E0%B8%99%E0%B8%97%E0%B8%B5%E0%B9%88-40/" },
+  { name: "Murim Psychopath", url: "https://www.go-manga.com/murim-psychopath-%E0%B8%95%E0%B8%AD%E0%B8%99%E0%B8%97%E0%B8%B5%E0%B9%88-19/" },
+  { name: "Mercenary's Machinations", url: "https://www.go-manga.com/mercenarys-machinations-%E0%B8%95%E0%B8%AD%E0%B8%99%E0%B8%97%E0%B8%B5%E0%B9%88-83/" },
+  { name: "Myst Might Mayhem", url: "https://reapertrans.com/myst-might-mayhem-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-80/" },
+  { name: "Top Ranker Life Guide for Aspiring Writers", url: "https://www.sing-manga.com/top-rankers-life-guide-for-aspiring-writers-53/" },
+  { name: "Turn Based Mage", url: "https://www.sing-manga.com/the-turn-based-mage-43/" },
+  { name: "Blacksmith's Game", url: "https://reapertrans.com/the-genius-blacksmiths-game-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-37/" },
+  { name: "The Divine Demon's Grand Ascension", url: "https://www.sing-manga.com/the-divine-demons-grand-ascension-36/" },
+  { name: "A Modern Man Who Got Transmigrated Into the Murim World", url: "https://www.sing-manga.com/a-modern-man-who-got-transmigrated-into-the-murim-world-132/" },
+  { name: "Artifact-Devouring Player", url: "https://www.sing-manga.com/artifact-devouring-player-27/" },
+  { name: "Return Of The Apocalypse Class Death Knight", url: "https://www.sing-manga.com/return-of-the-apocalypse-class-death-knight-26/" },
+  { name: "The Sword God from a Ruined World", url: "https://www.sing-manga.com/the-sword-god-from-a-ruined-world-29" },
+  { name: "Oversummoned, Overpowered, and Over It!", url: "https://www.sing-manga.com/oversummoned-overpowered-and-over-it-76/" },
+  { name: "Becoming the Swordmaster Rank Young Lord of the Sichuan Tang Family", url: "https://www.sing-manga.com/becoming-the-swordmaster-rank-young-lord-of-the-sichuan-tang-family-81" },
+  { name: "For the Strongest Dungeon", url: "https://www.sing-manga.com/for-the-strongest-dungeon-10/" },
+  { name: "Regressed Son of a Duke is an Assassin", url: "https://reapertrans.com/the-regressed-son-of-a-duke-is-an-assassin-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-42/" },
+  { name: "Shangri-La Frontier", url: "https://www.oremanga.net/shangri-la-frontier/shangri-la-frontier-176/" },
+  { name: "The Undefeatable Swordsman", url: "https://www.oremanga.net/the-undefeatable-swordsman/the-undefeatable-swordsman-233/" },
+  { name: "The Count's Youngest Son is a Player", url: "https://reapertrans.com/the-counts-youngest-son-is-a-player-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-64/" },
+  { name: "Martial God Regressed to Level 2", url: "https://reapertrans.com/martial-god-regressed-to-level-2-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-58/" },
+  { name: "Kaiju No. 8", url: "https://www.go-manga.com/kaiju-no-8-%E0%B8%95%E0%B8%AD%E0%B8%99%E0%B8%97%E0%B8%B5%E0%B9%88-106-5/" },
+  { name: "Overpowered Sword (Disciple of the Holy Sword)", url: "https://reapertrans.com/disciple-of-the-holy-sword-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-105/" },
+  { name: "Terminally Ill Genius Dark Knight", url: "https://asurahunter.com/terminally-ill-genius-dark-knight-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-50/" },
+  { name: "Chronicle of the Demon", url: "https://kumomanga.net/150179/" },
+  { name: "Standard of Reincarnation", url: "https://popsmanga.com/standard-of-reincarnation-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-88/" },
+  { name: "Heavenly Inquisition Sword (จบ SS1)", url: "https://popsmanga.com/heavenly-inquisition-sword-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-74/" },
+  { name: "Arcane Sniper", url: "https://reapertrans.com/arcane-sniper-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-128/" },
+  { name: "Legendary Blacksmith's Vengeance", url: "https://reapertrans.com/legendary-blacksmith-is-vengeance-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-38/" },
+  { name: "Auto Hunting with My Clones", url: "https://manga-za.net/auto-hunting-with-my-clones-75/" },
+  { name: "Dragon Devouring Mage", url: "https://manga-za.net/dragon-devouring-mage-%E0%B8%95%E0%B8%AD%E0%B8%99%E0%B8%97%E0%B8%B5%E0%B9%88-27/" },
+  { name: "The Heavenly Demon Destroys the Lich King's Murim", url: "https://www.kazetori-manga.com/the-heavenly-demon-destroys-the-lich-kings-murim-80/" },
+  { name: "Academy Genius Swordmaster", url: "https://asurahunter.com/academy-genius-swordmaster-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-30/" },
+  { name: "Heir of Mythical Heroes", url: "https://reapertrans.com/heir-of-mythical-heroes-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-32/" },
+  { name: "I'll Be Taking a Break for Personal Reasons", url: "https://asurahunter.com/ill-be-taking-a-break-for-personal-reasons-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-67/" },
+  { name: "World's Strongest Troll", url: "https://asurahunter.com/worlds-strongest-troll-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-49/" },
+  { name: "Boundless Necromancer", url: "https://asurahunter.com/boundless-necromancer-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-51/" },
+  { name: "The Great Mage Returns After 4000 Years", url: "https://asurahunter.com/the-great-mage-returns-after-4000-years-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-179/" },
+  { name: "Revenge of the Iron-Blooded Sword Hound", url: "https://reapertrans.com/revenge-of-the-iron-blooded-sword-hound-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-53/" },
+  { name: "Hero Returns", url: "https://www.ranker-manga.com/the-hero-returns-70/" },
+  { name: "The Book Eating Magician", url: "https://reapertrans.com/the-book-eating-magician-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-44/" },
+  { name: "Legendary Ranker's Comeback", url: "https://www.ranker-manga.com/legendary-rankers-comeback-26/" },
+  { name: "The Constellations Are My Disciples", url: "https://reapertrans.com/the-constellations-are-my-disciples-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-36/" },
+  { name: "Player Who Can't Level Up", url: "https://reapertrans.com/player-who-cant-level-up-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-122/" },
+  { name: "F-Class Destiny Hunter", url: "https://www.xn--72ca2cvbi6fe9m.com/f-class-destiny-hunter-36/" },
+  { name: "Swordmaster's Youngest Son", url: "https://reapertrans.com/swordmasters-youngest-son-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-131/" },
+  { name: "Return of the Legendary Spear Knight", url: "https://asurahunter.com/return-of-the-legendary-spear-knight-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-87-%e0%b8%a3%e0%b8%ad%e0%b8%ad%e0%b8%b1%e0%b8%9e%e0%b9%80%e0%b8%94%e0%b8%97/" },
+  { name: "Player Who Returned 10,000 Years Later", url: "https://www.inu-manga.com/player-who-returned-10000-years-later-46/" },
+  { name: "Tale of a Scribe Who Retires to the Countryside", url: "https://laosoofung.com/Readers/MangaRead/db808dfd-a52d-45de-a16d-c547db5b6578" },
+  { name: "Solo Max-Level Newbie", url: "https://www.inu-manga.com/solo-max-level-newbie-115/" },
+  { name: "Overgeared (Remake)", url: "https://reapertrans.com/overgeared-remake-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-264" },
+  { name: "Pick Me Up! Infinite Gacha", url: "https://www.haremmanga.net/pick-me-up-infinite-gacha/pick-me-up-infinite-gacha-64/" },
+  { name: "Ranker's Return (Remake)", url: "https://www.ranker-manga.com/ranker-s-return-remake-101/" },
+  { name: "Solo Leveling", url: "https://www.ranker-manga.com/solo-leveling-191/" },
+  { name: "Return of the SSS-Class Ranker", url: "https://www.haremmanga.net/return-of-the-sss-class-ranker/return-of-the-sss-class-ranker-67/" },
+  { name: "Return of the Ninth-Class Swordmaster Sword Seeker", url: "https://reapertrans.com/return-of-the-ninth-class-swordmaster-sword-seeker-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-29/" }
+];
+
+const STORAGE_KEY = 'manga_list_v2';
+
+function loadData() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch(e) {}
+  return DEFAULT_MANGA.map((m, i) => ({
+    id: i, name: m.name, url: m.url, icon: ICONS[i % ICONS.length]
+  }));
+}
+
+function saveData() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(mangaData)); } catch(e) {}
+}
+
+let mangaData = loadData();
+let editingId = null;
+
+function getChapterFromUrl(url) {
+  const patterns = [
+    /ตอนที่[-\s]?(\d+[\d\-\.]*)/i,
+    /chapter[-\s]?(\d+[\d\-\.]*)/i,
+    /-(\d+)\/?$/,
+    /(\d+)\/?$/
+  ];
+  for (const p of patterns) {
+    const m = url.match(p);
+    if (m) return 'ตอนที่ ' + m[1].replace(/-/g,'.');
+  }
+  return 'เปิดอ่าน';
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderList(data) {
+  const container = document.getElementById('manga-list');
+  const countBar = document.getElementById('count-bar');
+  if (data.length === 0) {
+    container.innerHTML = '<div class="empty-state">😢 ไม่พบ manga ที่ค้นหา</div>';
+    countBar.textContent = '0 รายการ';
+    return;
+  }
+  countBar.textContent = data.length + ' รายการ';
+  container.innerHTML = data.map(m => {
+    const chap = getChapterFromUrl(m.url);
+    return '<div class="manga-card" id="card-' + m.id + '">' +
+      '<div class="card-main">' +
+      '<div class="manga-icon">' + m.icon + '</div>' +
+      '<div class="manga-info">' +
+      '<div class="manga-title">' + escapeHtml(m.name) + '</div>' +
+      '<div class="manga-chapter">📖 ' + chap + '</div>' +
+      '</div></div>' +
+      '<div class="card-actions">' +
+      '<a class="btn-read" href="' + escapeHtml(m.url) + '" target="_blank" rel="noopener">🔗 อ่านต่อ</a>' +
+      '<button class="btn-edit" onclick="openEdit(' + m.id + ')" title="แก้ไขลิงก์">✏️</button>' +
+      '</div></div>';
+  }).join('');
+}
+
+function filterList() {
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  const filtered = q ? mangaData.filter(m => m.name.toLowerCase().includes(q)) : mangaData;
+  renderList(filtered);
+}
+
+function openEdit(id) {
+  const manga = mangaData.find(m => m.id === id);
+  if (!manga) return;
+  editingId = id;
+  document.getElementById('modal-sub').textContent = manga.name;
+  document.getElementById('edit-name').value = manga.name;
+  document.getElementById('edit-url').value = manga.url;
+  document.getElementById('modal').classList.add('open');
+  setTimeout(() => document.getElementById('edit-url').focus(), 300);
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modal')) return;
+  document.getElementById('modal').classList.remove('open');
+  editingId = null;
+}
+
+function saveEdit() {
+  if (editingId === null) return;
+  const name = document.getElementById('edit-name').value.trim();
+  const url = document.getElementById('edit-url').value.trim();
+  if (!name || !url) { alert('กรุณากรอกข้อมูลให้ครบ'); return; }
+  const idx = mangaData.findIndex(m => m.id === editingId);
+  if (idx !== -1) {
+    mangaData[idx].name = name;
+    mangaData[idx].url = url;
+    saveData();
+    filterList();
+  }
+  document.getElementById('modal').classList.remove('open');
+  editingId = null;
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Enter' && editingId !== null) saveEdit();
+});
+
+renderList(mangaData);
+</script>
+</body>
+</html>
